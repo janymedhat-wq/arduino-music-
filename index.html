@@ -1,0 +1,659 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Music Player Documentation</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // No custom theme colors in Tailwind config, we'll use CSS variables for theme switching
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        // Use the Inter font, but keep the monospaced font for the body as requested by the aesthetic
+                        'title': ['Inter', 'sans-serif'],
+                        'mono': ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Define the default (Light) theme colors using CSS variables */
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --secondary-bg: #f5f5f5; /* Off-white for section backgrounds */
+            --border-color: #000000;
+            --code-text: #000000; /* Pure Black for code in light mode */
+            --highlight-color: #ef4444; /* Red for emphasis */
+        }
+        /* Define the Dark theme colors */
+        [data-theme="dark"] {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --secondary-bg: #111111; /* Dark gray/black for section backgrounds */
+            --border-color: #ffffff;
+            --code-text: #ffffff; /* Pure White for code in dark mode */
+            --highlight-color: #f87171; /* Brighter red for emphasis */
+        }
+        /* Apply the clean, monospaced font to the entire body and enable smooth transition */
+        body {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
+            text-transform: uppercase;
+            line-height: 1.6;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            /* Smooth color transition for a clean theme change */
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+        /* Use variables for border colors */
+        .hr-separator {
+            border-top: 2px solid var(--border-color);
+        }
+        .code-block {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 2px solid var(--border-color);
+            padding: 1.5rem;
+            line-height: 1.5;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            background-color: var(--secondary-bg); /* Use secondary BG for code block */
+            color: var(--code-text); /* Code text color (Now white in dark mode) */
+        }
+        /* Custom scrollbar using theme variables */
+        .code-block::-webkit-scrollbar { width: 8px; }
+        .code-block::-webkit-scrollbar-thumb {
+            background-color: var(--border-color);
+            border-radius: 0;
+        }
+        .code-block::-webkit-scrollbar-track {
+            background-color: var(--secondary-bg);
+        }
+        /* Responsive Iframe container with a strong border */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            max-width: 100%;
+            border: 4px solid var(--border-color);
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        /* Schematic and Learning container styling */
+        .component-box {
+            padding: 0.5rem;
+            border: 4px solid var(--border-color);
+            background-color: var(--secondary-bg);
+            transition: background-color 0.5s ease;
+        }
+        .text-default {
+            color: var(--text-color);
+        }
+        .bg-default-button {
+            background-color: var(--border-color);
+            color: var(--bg-color);
+        }
+        .border-default {
+            border-color: var(--border-color);
+        }
+        .highlight-text {
+            color: var(--highlight-color);
+        }
+    </style>
+</head>
+<body data-theme="dark" class="min-h-screen p-6 sm:p-12 md:p-16">
+
+    <!-- Main Content Container (Centered and Max Width) -->
+    <div class="max-w-5xl mx-auto space-y-16 sm:space-y-24">
+
+        <!-- Header and Introduction Section (Enhanced for responsiveness) -->
+        <header class="text-center py-8">
+            <h1 class="font-title text-5xl sm:text-7xl md:text-8xl font-extrabold mb-10 tracking-widest leading-none text-default">
+                ARDUINO MUSIC PLAYER
+            </h1>
+            <p class="text-base sm:text-lg leading-relaxed max-w-3xl mx-auto border-default border-t-2 border-b-2 py-5 px-2" style="color: var(--text-color); opacity: 0.7;">
+                THIS DOCUMENTATION DETAILS THE ARDUINO BUZZER MUSIC PLAYER PROJECT. IT FEATURES SEVEN CLASSIC MELODIES, INCLUDING THE ENHANCED THEME FROM 'THE GOOD, THE BAD AND THE UGLY', PLAYED VIA SERIAL COMMANDS.
+            </p>
+        </header>
+
+        <!-- Navigation Links and Theme Toggle -->
+        <nav class="flex flex-wrap justify-center items-center space-x-4 sm:space-x-10 text-xl font-bold">
+            <a href="#code" class="p-3 hover:opacity-70 transition duration-300 ease-in-out hover:scale-105 active:scale-95 underline underline-offset-4" style="color: var(--text-color);">
+                CODE
+            </a>
+            <a href="#schematic" class="p-3 hover:opacity-70 transition duration-300 ease-in-out hover:scale-105 active:scale-95 underline underline-offset-4" style="color: var(--text-color);">
+                SCHEMATIC
+            </a>
+            <a href="#video" class="p-3 hover:opacity-70 transition duration-300 ease-in-out hover:scale-105 active:scale-95 underline underline-offset-4" style="color: var(--text-color);">
+                DEMO
+            </a>
+            <a href="#learning" class="p-3 hover:opacity-70 transition duration-300 ease-in-out hover:scale-105 active:scale-95 underline underline-offset-4" style="color: var(--text-color);">
+                LEARNING
+            </a>
+            <!-- THEME TOGGLE BUTTON -->
+            <button id="themeToggleBtn" onclick="toggleTheme()" class="p-3 text-sm font-bold border-2 border-default transition duration-300 ease-in-out hover:scale-105 active:scale-95 hover:bg-opacity-80" style="color: var(--text-color); border-color: var(--border-color);">
+                DARK / LIGHT
+            </button>
+        </nav>
+
+        <!-- Horizontal Rule Separator -->
+        <hr class="hr-separator my-10">
+
+        <!-- CODE Section -->
+        <section id="code" class="p-2 sm:p-0">
+            <h2 class="text-3xl sm:text-4xl font-title font-extrabold tracking-widest mb-6 text-default">BUZZER MUSIC PLAYER CODE</h2>
+            <p class="text-gray-300 mb-6 text-center max-w-2xl mx-auto" style="color: var(--text-color); opacity: 0.7;">
+                THE ARDUINO SKETCH USES ARRAYS TO STORE NOTE FREQUENCIES AND DURATIONS FOR SEVEN CLASSIC MELODIES. THE SERIAL MONITOR IS USED TO SELECT THE SONG.
+            </p>
+            <div class="relative">
+                <button
+                    id="copyCodeBtn"
+                    class="absolute top-0 right-0 px-3 py-1 text-xs font-semibold transition duration-300 z-10 bg-default-button hover:opacity-80"
+                    onclick="copyCode()">
+                    COPY CODE
+                </button>
+                <div id="copyMessage" class="absolute top-0 right-24 text-sm opacity-0 transition-opacity duration-300" style="color: var(--text-color);">COPIED!</div>
+                <pre class="code-block"><code class="language-cpp" id="projectCode">// ---------------------------
+// 🎵 Arduino Buzzer Music Player (No Water Sensor)
+// This sketch allows you to play seven different classic melodies
+// through a passive or active buzzer connected to digital pin A0.
+// Commands are sent via the Serial Monitor ('a' through 'g').
+// ---------------------------
+
+// --- Frequency Definitions for Notes (MIDI Note to Frequency Mapping) ---
+#define NOTE_B0 31  
+#define NOTE_C1 33  
+#define NOTE_CS1 35  
+#define NOTE_D1 37  
+#define NOTE_DS1 39  
+#define NOTE_E1 41  
+#define NOTE_F1 44  
+#define NOTE_FS1 46  
+#define NOTE_G1 49  
+#define NOTE_GS1 52  
+#define NOTE_A1 55  
+#define NOTE_AS1 58  
+#define NOTE_B1 62  
+#define NOTE_C2 65  
+#define NOTE_CS2 69  
+#define NOTE_D2 73  
+#define NOTE_DS2 78  
+#define NOTE_E2 82  
+#define NOTE_F2 87  
+#define NOTE_FS2 93  
+#define NOTE_G2 98  
+#define NOTE_GS2 104  
+#define NOTE_A2 110  
+#define NOTE_AS2 117  
+#define NOTE_B2 123  
+#define NOTE_C3 131  
+#define NOTE_CS3 139  
+#define NOTE_D3 147  
+#define NOTE_DS3 156  
+#define NOTE_E3 165  
+#define NOTE_F3 175  
+#define NOTE_FS3 185  
+#define NOTE_G3 196  
+#define NOTE_GS3 208  
+#define NOTE_A3 220  
+#define NOTE_AS3 233  
+#define NOTE_B3 247  
+#define NOTE_C4 262  
+#define NOTE_CS4 277  
+#define NOTE_D4 294  
+#define NOTE_DS4 311  
+#define NOTE_E4 330  
+#define NOTE_F4 349  
+#define NOTE_FS4 370  
+#define NOTE_G4 392  
+#define NOTE_GS4 415  
+#define NOTE_A4 440  
+#define NOTE_AS4 466  
+#define NOTE_B4 494  
+#define NOTE_C5 523  
+#define NOTE_CS5 554  
+#define NOTE_D5 587  
+#define NOTE_DS5 622  
+#define NOTE_E5 659  
+#define NOTE_F5 698  
+#define NOTE_FS5 740  
+#define NOTE_G5 784  
+#define NOTE_GS5 831  
+#define NOTE_A5 880  
+#define NOTE_AS5 932  
+#define NOTE_B5 988  
+#define NOTE_C6 1047  
+#define NOTE_CS6 1109  
+#define NOTE_D6 1175  
+#define NOTE_DS6 1245  
+#define NOTE_E6 1319  
+#define NOTE_F6 1397  
+#define NOTE_FS6 1480  
+#define NOTE_G6 1568  
+#define NOTE_GS6 1661  
+#define NOTE_A6 1760  
+#define NOTE_AS6 1865  
+#define NOTE_B6 1976  
+#define NOTE_C7 2093  
+#define NOTE_CS7 2217  
+#define NOTE_D7 2349  
+#define NOTE_DS7 2489  
+#define NOTE_E7 2637  
+#define NOTE_F7 2794  
+#define NOTE_FS7 2960  
+#define NOTE_G7 3136  
+#define NOTE_GS7 3322  
+#define NOTE_A7 3520  
+#define NOTE_AS7 3729  
+#define NOTE_B7 3951  
+#define NOTE_C8 4186  
+#define NOTE_CS8 4435  
+#define NOTE_D8 4699  
+#define NOTE_DS8 4978  
+#define REST 0  
+
+// The Arduino pin the buzzer is connected to (Analog Pin 0)
+int buzzer = A0;
+
+// ---------------------------
+// TEMPOS (BPM - Beats Per Minute)
+// ---------------------------
+int tempo1 = 140; // Happy Birthday
+int tempo2 = 180; // Nokia Tune
+int tempo3 = 140; // Twinkle Twinkle
+int tempo4 = 200; // Mario
+int tempo5 = 140; // Jingle Bells
+int tempo6 = 120; // Indiana Jones Theme (The Raiders March)
+int tempo7 = 90;  // The Good, the Bad and the Ugly (Slow and Tense)
+
+// ---------------------------
+// SONGS (Format: Note, Duration, Note, Duration, ...)
+// Duration: 4 = quarter, 8 = eighth, 2 = half. Negative duration (e.g., -4) means dotted note (1.5x duration).
+// ---------------------------
+
+// Happy Birthday
+int melody1[] = {  
+  NOTE_C4,4, NOTE_C4,8, NOTE_D4,-4, NOTE_C4,-4, NOTE_F4,-4,  
+  NOTE_E4,-2, NOTE_C4,4, NOTE_C4,8, NOTE_D4,-4, NOTE_C4,-4, NOTE_G4,-4,  
+  NOTE_F4,-2, NOTE_C4,4, NOTE_C4,8, NOTE_C5,-4, NOTE_A4,-4, NOTE_F4,-4,  
+  NOTE_E4,-4, NOTE_D4,-4, NOTE_AS4,4, NOTE_AS4,8, NOTE_A4,-4, NOTE_F4,-4, NOTE_G4,-4, NOTE_F4,-2
+};
+
+// Nokia Tune
+int melody2[] = {  
+  NOTE_E5, 8, NOTE_D5, 8, NOTE_FS4, 4, NOTE_GS4, 4,  
+  NOTE_CS5, 8, NOTE_B4, 8, NOTE_D4, 4, NOTE_E4, 4,  
+  NOTE_B4, 8, NOTE_A4, 8, NOTE_CS4, 4, NOTE_E4, 4,  
+  NOTE_A4, 2
+};
+
+// Twinkle Twinkle Little Star
+int melody3[] = {  
+  NOTE_C4,4, NOTE_C4,4, NOTE_G4,4, NOTE_G4,4, NOTE_A4,4, NOTE_A4,4, NOTE_G4,2,
+  NOTE_F4,4, NOTE_F4,4, NOTE_E4,4, NOTE_E4,4, NOTE_D4,4, NOTE_D4,4, NOTE_C4,2,
+  NOTE_G4,4, NOTE_G4,4, NOTE_F4,4, NOTE_F4,4, NOTE_E4,4, NOTE_E4,4, NOTE_D4,2,
+  NOTE_G4,4, NOTE_G4,4, NOTE_F4,4, NOTE_F4,4, NOTE_E4,4, NOTE_E4,4, NOTE_D4,2
+};
+
+// Super Mario Bros Theme (simplified)
+int melody4[] = {
+  NOTE_E7,8, NOTE_E7,8, REST,8, NOTE_E7,8, REST,8, NOTE_C7,8, NOTE_E7,8, REST,8, NOTE_G7,4, REST,4,
+  NOTE_G6,4, REST,4, NOTE_C7,4, REST,4, NOTE_G6,4, REST,4, NOTE_E6,4, REST,4,
+  NOTE_A6,4, NOTE_B6,4, NOTE_AS6,4, NOTE_A6,4, NOTE_G6,4, NOTE_E7,4, NOTE_G7,4, NOTE_A7,4, NOTE_F7,4, NOTE_G7,4
+};
+
+// Jingle Bells
+int melody5[] = {
+  NOTE_E4,4, NOTE_E4,4, NOTE_E4,8, NOTE_E4,4, NOTE_E4,4, NOTE_E4,8,
+  NOTE_E4,4, NOTE_G4,4, NOTE_C4,4, NOTE_D4,4, NOTE_E4,2,
+  NOTE_F4,4, NOTE_F4,4, NOTE_F4,4, NOTE_F4,4, NOTE_F4,4, NOTE_E4,4, NOTE_E4,4, NOTE_E4,4, NOTE_E4,4,
+  NOTE_E4,4, NOTE_D4,4, NOTE_D4,4, NOTE_E4,4, NOTE_D4,8, NOTE_G4,2
+};
+
+// Indiana Jones Theme (The Raiders March - simplified main motif)
+int melody6[] = {
+  // Main Theme Fanfare (Section A)
+  NOTE_C5, 4, NOTE_G4, 4, NOTE_C5, 4, NOTE_D5, 4, // C G C D
+  NOTE_E5, 4, NOTE_F5, 4, NOTE_G5, 4, NOTE_C5, 2, // E F G C (long)
+  // High Phrase
+  NOTE_G5, 8, NOTE_FS5, 8, NOTE_E5, 4, REST, 8, NOTE_D5, 8, // G F# E (Dotted eighth/sixteenth, quarter, rest, eighth)
+  NOTE_C5, 4, REST, 4, NOTE_C5, 4, REST, 4, // C (Quarter, rest, quarter, rest)
+  // Repeat Section A with a different ending
+  NOTE_C5, 4, NOTE_G4, 4, NOTE_C5, 4, NOTE_D5, 4, // C G C D
+  NOTE_E5, 4, NOTE_F5, 4, NOTE_G5, 4, NOTE_A5, 2, // E F G A (long)
+  // Final flourish
+  NOTE_G5, 4, NOTE_F5, 4, NOTE_E5, 4, NOTE_D5, 2 // G F E D (long)
+};
+
+// The Good, the Bad and the Ugly Theme (Simplified Whistle/Howl Motif - ENHANCED)
+int melody7[] = {
+  // Repeating the iconic high/low whistle SIX times for maximum dramatic effect
+  NOTE_G5, 2, REST, 4, NOTE_C3, 2, REST, 4, // 1st high/low
+  NOTE_G5, 2, REST, 4, NOTE_C3, 2, REST, 4, // 2nd high/low
+  NOTE_G5, 2, REST, 4, NOTE_C3, 2, REST, 4, // 3rd high/low
+  NOTE_G5, 2, REST, 4, NOTE_C3, 2, REST, 4, // 4th high/low
+  NOTE_G5, 2, REST, 4, NOTE_C3, 2, REST, 4, // 5th high/low
+  NOTE_G5, 2, REST, 4, NOTE_C3, 2, REST, 4, // 6th high/low
+
+  // Low tension notes build-up
+  NOTE_C4, 8, NOTE_E4, 8, NOTE_G4, 4, REST, 2, 
+  
+  // Back to the final motif repetition
+  NOTE_G5, 2, REST, 8, 
+  NOTE_C3, 2, REST, 1 // End with a long rest
+};
+
+// ---------------------------
+// NOTE COUNTS & WHOLE NOTE DURATIONS
+// Calculated based on the melodies and tempos
+// ---------------------------
+int notes1 = sizeof(melody1)/sizeof(melody1[0])/2;
+int notes2 = sizeof(melody2)/sizeof(melody2[0])/2;
+int notes3 = sizeof(melody3)/sizeof(melody3[0])/2;
+int notes4 = sizeof(melody4)/sizeof(melody4[0])/2;
+int notes5 = sizeof(melody5)/sizeof(melody5[0])/2;
+int notes6 = sizeof(melody6)/sizeof(melody6[0])/2;
+// Note: notes7 is automatically recalculated by the compiler based on the new array size.
+int notes7 = sizeof(melody7)/sizeof(melody7[0])/2; 
+
+int wholenote1 = (60000*4)/tempo1;
+int wholenote2 = (60000*4)/tempo2;
+int wholenote3 = (60000*4)/tempo3;
+int wholenote4 = (60000*4)/tempo4;
+int wholenote5 = (60000*4)/tempo5;
+int wholenote6 = (60000*4)/tempo6;
+int wholenote7 = (60000*4)/tempo7; 
+
+/**
+ * @brief Plays a melody array on the buzzer.
+ * * @param melody The array containing note frequencies and durations.
+ * @param notes The number of individual notes in the melody (array size / 2).
+ * @param wholenote The duration of a whole note in milliseconds, calculated from the BPM.
+ */
+void playMelody(int *melody, int notes, int wholenote) {
+  // Loop through all the notes in the array (each note is two array positions)
+  for (int thisNote = 0; thisNote < notes * 2; thisNote += 2) {
+    
+    // Calculate the base duration of the note (e.g., for a quarter note duration of 4, the noteDuration is wholenote/4)
+    int durationValue = melody[thisNote + 1];
+    int noteDuration = wholenote / abs(durationValue);
+    
+    // Check for dotted note (negative duration, e.g., -4 for a dotted quarter)
+    if (durationValue < 0) {
+      // Dotted notes last 1.5 times the base duration
+      noteDuration = noteDuration * 1.5;
+    }
+
+    // Play the tone if it's not a rest
+    if (melody[thisNote] != REST) {
+      // We play the note for 90% of its total duration to create a small gap (staccato effect)
+      tone(buzzer, melody[thisNote], noteDuration * 0.9);
+    }
+
+    // Pause for the full note duration to control the pace/tempo
+    delay(noteDuration);
+
+    // Stop the tone immediately after the pause, ensuring a clean break before the next note
+    noTone(buzzer);
+  }
+}
+
+
+// ---------------------------
+// SETUP
+// ---------------------------
+void setup(){
+  pinMode(buzzer, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("🎵 Arduino Music Player Ready!");
+  Serial.println("Connect buzzer to A0 and GND.");
+  Serial.println("--- COMMANDS ---");
+  Serial.println("Press 'a' -> Happy Birthday");
+  Serial.println("Press 'b' -> Nokia Tune");
+  Serial.println("Press 'c' -> Twinkle Twinkle");
+  Serial.println("Press 'd' -> Super Mario");
+  Serial.println("Press 'e' -> Jingle Bells");
+  Serial.println("Press 'f' -> Indiana Jones Theme"); 
+  Serial.println("Press 'g' -> The Good, the Bad and the Ugly"); 
+}
+
+// ---------------------------
+// LOOP (Main program logic)
+// ---------------------------
+void loop(){
+  // Check if there is data available in the serial buffer
+  if(Serial.available() > 0){
+    char value = Serial.read(); // Read the incoming character
+    
+    // Play the corresponding melody based on the character received
+    switch(value){
+      case 'a': 
+        Serial.println("Playing Happy Birthday...");
+        playMelody(melody1, notes1, wholenote1); 
+        break;
+      case 'b': 
+        Serial.println("Playing Nokia Tune...");
+        playMelody(melody2, notes2, wholenote2); 
+        break;
+      case 'c': 
+        Serial.println("Playing Twinkle Twinkle...");
+        playMelody(melody3, notes3, wholenote3); 
+        break;
+      case 'd': 
+        Serial.println("Playing Super Mario...");
+        playMelody(melody4, notes4, wholenote4); 
+        break;
+      case 'e': 
+        Serial.println("Playing Jingle Bells...");
+        playMelody(melody5, notes5, wholenote5); 
+        break;
+      case 'f': 
+        Serial.println("Playing Indiana Jones Theme...");
+        playMelody(melody6, notes6, wholenote6); 
+        break;
+      case 'g': 
+        Serial.println("Playing The Good, the Bad and the Ugly (Enhanced)...");
+        playMelody(melody7, notes7, wholenote7); 
+        break;
+    } // close switch
+    Serial.println("Done playing.");
+  } // close if (Serial.available())
+} // close loop
+                </code></pre>
+            </div>
+        </section>
+
+        <!-- Horizontal Rule Separator -->
+        <hr class="hr-separator my-10">
+
+        <!-- SCHEMATIC Section -->
+        <section id="schematic" class="p-2 sm:p-0">
+            <h2 class="text-3xl sm:text-4xl font-title font-extrabold tracking-widest mb-6 text-default">CIRCUIT SCHEMATIC</h2>
+            <p class="text-gray-300 mb-6 text-center max-w-2xl mx-auto" style="color: var(--text-color); opacity: 0.7;">
+                THE SCHEMATIC FOCUSES ON THE SINGLE PIEZO BUZZER COMPONENT REQUIRED TO PLAY THE MELODIES.
+            </p>
+            <!-- Scrollable container for the Schematic Image/Sketch -->
+            <div class="component-box overflow-auto max-h-[600px] w-full">
+                <!-- Image source updated to reference the uploaded file. -->
+                <img
+                    src="sketch.png"
+                    alt="Circuit Schematic Sketch for Buzzer Music Player"
+                    class="w-auto h-auto min-w-full"
+                    onerror="this.onerror=null; this.src='https://placehold.co/800x600/111111/ffffff?text=MUSIC+PLAYER+SCHEMATIC+SKETCH+LOAD+FAILED'"
+                />
+            </div>
+            <ul class="list-none text-sm mt-8 text-gray-400 space-y-2 max-w-xl mx-auto">
+                <li class="border-b border-gray-800 pb-2" style="border-color: var(--border-color); opacity: 0.7;">
+                    <span class="font-bold text-default">Dynamic Buzzer:</span> The Piezo Buzzer connects to Analog Pin 0 (`A0`) and GND.
+                </li>
+            </ul>
+        </section>
+
+        <!-- Horizontal Rule Separator -->
+        <hr class="hr-separator my-10">
+
+        <!-- VIDEO Section -->
+        <section id="video" class="p-2 sm:p-0">
+            <h2 class="text-3xl sm:text-4xl font-title font-extrabold tracking-widest mb-6 text-default">EXECUTION DEMO</h2>
+            <p class="text-gray-300 mb-6 text-center max-w-2xl mx-auto" style="color: var(--text-color); opacity: 0.7;">
+                THIS SECTION DEMONSTRATES THE LIVE FUNCTIONALITY, SHOWING HOW TO TRIGGER MELODIES VIA THE SERIAL MONITOR AND HEAR THE OUTPUT.
+            </p>
+            <div class="video-container">
+                <!-- REPLACE THIS YOUTUBE URL WITH YOUR OWN VIDEO LINK -->
+                <iframe
+                    src="video.mp4"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    title="Arduino Music Player Demonstration Video"
+                    loading="lazy">
+                </iframe>
+            </div>
+            <p class="mt-6 text-center text-xs" style="color: var(--text-color); opacity: 0.7;">
+                THE FINAL WORKING PROTOTYPE.
+            </p>
+        </section>
+
+        <!-- Horizontal Rule Separator -->
+        <hr class="hr-separator my-10">
+
+        <!-- LEARNING Section (Integrated into the minimalist design) -->
+        <section id="learning" class="p-2 sm:p-0">
+            <h2 class="text-3xl sm:text-4xl font-title font-extrabold tracking-widest mb-6 text-default">KEY LEARNING OUTCOMES</h2>
+            <p class="text-gray-300 mb-10 text-center max-w-3xl mx-auto" style="color: var(--text-color); opacity: 0.7;">
+                THE FOLLOWING CONCEPTS WERE MASTERED DURING THE DEVELOPMENT OF THE ARDUINO MUSIC PLAYER SKETCH.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Learning 1: Musical Note Frequency Mapping -->
+                <div class="component-box p-5 border-l-4 border-l-yellow-500 hover:shadow-lg transition duration-300">
+                    <h4 class="text-xl font-bold mb-2 highlight-text">MUSICAL NOTE FREQUENCY MAPPING</h4>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        USING C MACROS (`#define`) TO MAP STANDARD MUSICAL NOTES (E.G., **NOTE\_G5**) TO THEIR PRECISE FREQUENCY VALUES IN HERTZ (HZ) FOR THE `tone()` FUNCTION.
+                    </p>
+                </div>
+                <!-- Learning 2: Array-Based Melody Storage -->
+                <div class="component-box p-5 border-l-4 border-l-red-500 hover:shadow-lg transition duration-300">
+                    <h4 class="text-xl font-bold mb-2 highlight-text">ARRAY-BASED MELODY STORAGE</h4>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        STORING COMPLEX MELODIES USING A SINGLE INTEGER ARRAY WHERE CONSECUTIVE PAIRS REPRESENT THE **NOTE FREQUENCY** AND ITS **DURATION VALUE** (E.G., QUARTER NOTE = 4).
+                    </p>
+                </div>
+                <!-- Learning 3: Tempo and Duration Calculation -->
+                <div class="component-box p-5 border-l-4 border-l-blue-500 hover:shadow-lg transition duration-300">
+                    <h4 class="text-xl font-bold mb-2 highlight-text">TEMPO AND DURATION CALCULATION</h4>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        CALCULATING THE DURATION OF A WHOLE NOTE (WHOLENOTE) BASED ON THE SONG'S **BPM (BEATS PER MINUTE)** AND APPLYING MODIFIERS TO CREATE DOTIED NOTES (E.G., $duration \times 1.5$) USING NEGATIVE ARRAY VALUES.
+                    </p>
+                </div>
+                <!-- Learning 4: Serial Communication for Input -->
+                <div class="component-box p-5 border-l-4 border-l-green-500 hover:shadow-lg transition duration-300">
+                    <h4 class="text-xl font-bold mb-2 highlight-text">SERIAL COMMUNICATION FOR INPUT</h4>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        IMPLEMENTING SERIAL COMMUNICATION (`Serial.begin()` AND `Serial.read()`) TO ALLOW THE USER TO **SELECT A SONG** BY TYPING A SINGLE CHARACTER COMMAND INTO THE ARDUINO'S SERIAL MONITOR.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Horizontal Rule Separator -->
+        <hr class="hr-separator my-10">
+
+        <!-- Footer -->
+        <footer class="text-center py-6 text-xs" style="color: var(--text-color); opacity: 0.7;">
+            <p>&copy; 2025 ARDUINO MUSIC PLAYER PROJECT. DOCUMENTATION FOR ELECTRONICS AND EMBEDDED SYSTEMS.</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript for Theme Toggle and Copy Code functionality -->
+    <script>
+        // Set the initial theme based on localStorage or default to 'dark'
+        function setupTheme() {
+            // Default to dark mode as it fits the initial aesthetic
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.body.setAttribute('data-theme', savedTheme);
+
+            // Set button text initially
+            const currentTheme = document.body.getAttribute('data-theme');
+            const otherTheme = currentTheme === 'light' ? 'DARK' : 'LIGHT';
+            document.getElementById('themeToggleBtn').innerText = currentTheme.toUpperCase() + ' / ' + otherTheme;
+        }
+
+        // Toggle the theme between light and dark and save the preference
+        function toggleTheme() {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            document.getElementById('themeToggleBtn').innerText = newTheme.toUpperCase() + ' / ' + (currentTheme === 'light' ? 'LIGHT' : 'DARK');
+        }
+
+        // JavaScript for the Copy Code button functionality
+        function copyCode() {
+            const codeElement = document.getElementById('projectCode');
+            const codeToCopy = codeElement.innerText;
+            const copyMessage = document.getElementById('copyMessage');
+
+            // Use document.execCommand('copy') for better compatibility in iframe environments
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = codeToCopy;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                // Show success message
+                copyMessage.classList.add('opacity-100');
+                setTimeout(() => {
+                    copyMessage.classList.remove('opacity-100');
+                }, 1500);
+
+            } catch (err) {
+                console.error('FAILED TO COPY TEXT: ', err);
+            }
+        }
+
+        // Function to set up smooth scrolling for internal nav links
+        function setupSmoothScrolling() {
+            document.querySelectorAll('nav a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    const targetId = this.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+
+                    if (targetElement) {
+                        // Use smooth behavior for scrolling
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth'
+                        });
+                        // Optionally update URL hash without jumping (for bookmarks/history)
+                        if (history.pushState) {
+                            history.pushState(null, null, targetId);
+                        } else {
+                            window.location.hash = targetId;
+                        }
+                    }
+                });
+            });
+        }
+
+        // Initialize all necessary scripts
+        function init() {
+            setupTheme();
+            setupSmoothScrolling();
+        }
+
+        // Run init on window load
+        window.onload = init;
+    </script>
+</body></html>
